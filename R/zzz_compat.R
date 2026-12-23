@@ -1,8 +1,8 @@
-# 與 jaba.cond 核心內部工具的橋接層（保持單一事實來源，避免在 jaba.code 複製一份求值與圖輔助函數）
+# 與 jaba 核心內部工具的橋接層（保持單一事實來源，避免在 jaba.code 複製一份求值與圖輔助函數）
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
-jc_internal <- function(name) getFromNamespace(name, "jaba.cond")
+jc_internal <- function(name) getFromNamespace(name, "jaba")
 
 augmented_decls <- function(...) jc_internal("augmented_decls")(...)
 cond_fun_env <- function(...) jc_internal("cond_fun_env")(...)

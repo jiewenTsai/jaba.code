@@ -24,7 +24,7 @@ test_that("the message graph is drawn: one factor per declaration, one edge per 
   grDevices::png(tf, width = 640, height = 480)
   res <- tryCatch(plot(g), finally = grDevices::dev.off())
   unlink(tf)
-  expect_identical(res$title, "jaba.cond messages")
+  expect_identical(res$title, "jaba messages")
 })
 
 test_that("changed, added and dropped edges and own steps show in the drawing", {

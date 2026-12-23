@@ -71,7 +71,7 @@ What the program looks like depends on the rules:
   `function(data, max_iter, tol, init)`. It stops when one iteration
   changes the objective, the log posterior density of all nodes, by less
   than `tol`, and returns `values`, `objective` (one value per iteration),
-  `iterations` and `converged`. This program does not need jaba.cond;
+  `iterations` and `converged`. This program does not need jaba;
 * a node is summed out and no node draws: ECM, the same arguments and
   results as EM, with `weights` and `eap` of the summed-out node;
 * a node is summed out and other nodes draw: a sampler of the marginal

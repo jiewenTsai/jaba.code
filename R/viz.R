@@ -61,7 +61,7 @@ messages_graph_data <- function(g, r = NULL) {
   }
   rownames(nodes) <- NULL
   rownames(edges) <- NULL
-  title <- if (is.null(r)) "jaba.cond messages" else sprintf("jaba.cond rules (%s%s)", r$method,
+  title <- if (is.null(r)) "jaba messages" else sprintf("jaba rules (%s%s)", r$method,
     if (length(r$changed) > 0) sprintf(", changed: %s", paste(r$changed, collapse = ", ")) else "")
   structure(list(nodes = nodes, edges = edges, view = if (is.null(r)) "messages" else "rules", title = title),
     class = "jaba_graph_data")
