@@ -11,5 +11,6 @@ Encoding: UTF-8
 Depends: R (>= 4.4.0)
 Imports: jaba.ir (>= 0.6.0), jaba.cond (>= 0.4.0), stats, utils
 Suggests: testthat (>= 3.0.0)
+Remotes: jiewenTsai/jaba.ir, jiewenTsai/jaba.cond
 Config/testthat/edition: 3
 RoxygenNote: 7.3.2
