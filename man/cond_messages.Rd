@@ -7,27 +7,29 @@
 cond_messages(cm, plan = cond_plan(cm))
 }
 \arguments{
-\item{cm}{A model from [cond_model()].}
+\item{cm}{A model from \code{\link[=cond_model]{cond_model()}}.}
 
-\item{plan}{A plan from [cond_plan()].}
+\item{plan}{A plan from \code{\link[=cond_plan]{cond_plan()}}.}
 }
 \value{
-An object of class `jaba_cond_messages`: `nodes` and `edges` (data
-  frames) and `messages` (a list, one per edge, with the expressions).
+An object of class \code{jaba_cond_messages}: \code{nodes} and \code{edges} (data
+frames) and \code{messages} (a list, one per edge, with the expressions).
 }
 \description{
 The model as a graph for computing: one variable node per block of the
 plan, one factor node per declaration, and one edge for every declaration
 that reads a block. Each edge carries a message, what the rows of the
 declaration say about the block:
-* `normal`: quadratic in the block, `(prec, num)`, from a row with linear
-  predictor `c0 + c1 * x[group]`;
-* `gamma`: `(shape, rate)` for a precision or a variance;
-* `density`: no closed form, the log density of the rows (Metropolis).
+\itemize{
+\item \code{normal}: quadratic in the block, \verb{(prec, num)}, from a row with linear
+predictor \code{c0 + c1 * x[group]};
+\item \code{gamma}: \verb{(shape, rate)} for a precision or a variance;
+\item \code{density}: no closed form, the log density of the rows (Metropolis).
+}
 }
 \details{
-[cond_code()] writes both programs from these messages. The Gibbs sampler
+\code{\link[=cond_code]{cond_code()}} writes both programs from these messages. The Gibbs sampler
 computes a message at the drawn augmentation variables and draws the block
 from the product of its messages; the ECM algorithm averages the same
-message over the nodes of the `quadrature()` variable and takes the mode.
+message over the nodes of the \code{quadrature()} variable and takes the mode.
 }

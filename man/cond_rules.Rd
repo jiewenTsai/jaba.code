@@ -13,90 +13,98 @@ set_rule(r, node, act)
 set_order(r, order)
 }
 \arguments{
-\item{g}{A graph from [cond_messages()].}
+\item{g}{A graph from \code{\link[=cond_messages]{cond_messages()}}.}
 
 \item{method}{The built-in set of rules to start from.}
 
-\item{r}{Rules from `cond_rules()`.}
+\item{r}{Rules from \code{cond_rules()}.}
 
-\item{node}{A node, or `"(augment)"`.}
+\item{node}{A node, or \code{"(augment)"}.}
 
-\item{act}{`"draw"`, `"mode"` or, for a `quadrature()` variable,
-`"sum out"`; for `"(augment)"`, `"draw"` or `"mean"`.}
+\item{act}{\code{"draw"}, \code{"mode"} or, for a \code{quadrature()} variable,
+\code{"sum out"}; for \code{"(augment)"}, \code{"draw"} or \code{"mean"}.}
 
 \item{order}{The nodes in the order of one pass (all of them, or the ones
 to move to the front).}
 }
 \value{
-An object of class `jaba_cond_rules`.
+An object of class \code{jaba_cond_rules}.
 }
 \description{
-An algorithm is one rule per node of the graph from [cond_messages()]:
+An algorithm is one rule per node of the graph from \code{\link[=cond_messages]{cond_messages()}}:
 what the node does with the product of the messages it receives.
-* `draw`: draw from it (`metropolis` when the messages have no closed form);
-* `mode`: take its mode;
-* `sum out`: put the node on a grid and weight every grid point by it. The
-  other nodes then receive their messages averaged over the grid.
+\itemize{
+\item \code{draw}: draw from it (\code{metropolis} when the messages have no closed form);
+\item \code{mode}: take its mode;
+\item \verb{sum out}: put the node on a grid and weight every grid point by it. The
+other nodes then receive their messages averaged over the grid.
+}
 }
 \details{
-The node `(augment)` stands for the augmentation variables (Pólya–Gamma,
-latent probit response): `draw` them, or replace them by their `mean`.
+The node \code{(augment)} stands for the augmentation variables (Pólya–Gamma,
+latent probit response): \code{draw} them, or replace them by their \code{mean}.
 
 Four sets of rules are built in:
-* `"gibbs"`: every node draws. The Gibbs sampler.
-* `"em"`: augmentation at its mean, every node takes the mode. EM for the
-  joint posterior mode of all nodes.
-* `"ecm"`: the `quadrature()` node is summed out, every other node takes
-  the mode. ECM for the marginal posterior mode.
-* `"marginal"`: the `quadrature()` node is summed out, every other node
-  draws. A sampler of the marginal posterior, the distribution whose mode
-  `"ecm"` finds. With the node summed out no conditional has a closed
-  form, so every element moves by random-walk Metropolis on the marginal
-  posterior; one move costs one pass over the grid. [cond_gibbs()] with
-  `collapse = TRUE` samples the same distribution faster, with a joint
-  proposal.
+\itemize{
+\item \code{"gibbs"}: every node draws. The Gibbs sampler.
+\item \code{"em"}: augmentation at its mean, every node takes the mode. EM for the
+joint posterior mode of all nodes.
+\item \code{"ecm"}: the \code{quadrature()} node is summed out, every other node takes
+the mode. ECM for the marginal posterior mode.
+\item \code{"marginal"}: the \code{quadrature()} node is summed out, every other node
+draws. A sampler of the marginal posterior, the distribution whose mode
+\code{"ecm"} finds. With the node summed out no conditional has a closed
+form, so every element moves by random-walk Metropolis on the marginal
+posterior; one move costs one pass over the grid. \code{\link[=cond_gibbs]{cond_gibbs()}} with
+\code{collapse = TRUE} samples the same distribution faster, with a joint
+proposal.
+}
 
-`set_rule()` changes the rule of one node, for example a sampler in which
-one block is held at its conditional mode. [cond_code()] writes the
-program the rules describe. With `"gibbs"` and `"ecm"` it is the program
-`cond_code(g, "gibbs")` and `cond_code(g, "ecm")` write.
+\code{set_rule()} changes the rule of one node, for example a sampler in which
+one block is held at its conditional mode. \code{\link[=cond_code]{cond_code()}} writes the
+program the rules describe. With \code{"gibbs"} and \code{"ecm"} it is the program
+\code{cond_code(g, "gibbs")} and \code{cond_code(g, "ecm")} write.
 
-The rows of the table are the order of one pass. `set_order()` changes
+The rows of the table are the order of one pass. \code{set_order()} changes
 it.
 
 What the program looks like depends on the rules:
-* some node draws: a sampler, `function(data, n_iter, n_burn, init)`,
-  which returns `draws`;
-* every node takes the mode (and the augmentation its mean): EM,
-  `function(data, max_iter, tol, init)`. It stops when one iteration
-  changes the objective, the log posterior density of all nodes, by less
-  than `tol`, and returns `values`, `objective` (one value per iteration),
-  `iterations` and `converged`. This program does not need jaba;
-* a node is summed out and no node draws: ECM, the same arguments and
-  results as EM, with `weights` and `eap` of the summed-out node;
-* a node is summed out and other nodes draw: a sampler of the marginal
-  posterior, which also returns `accept` and `eap`.
+\itemize{
+\item some node draws: a sampler, \verb{function(data, n_iter, n_burn, init)},
+which returns \code{draws};
+\item every node takes the mode (and the augmentation its mean): EM,
+\verb{function(data, max_iter, tol, init)}. It stops when one iteration
+changes the objective, the log posterior density of all nodes, by less
+than \code{tol}, and returns \code{values}, \code{objective} (one value per iteration),
+\code{iterations} and \code{converged}. This program does not need jaba;
+\item a node is summed out and no node draws: ECM, the same arguments and
+results as EM, with \code{weights} and \code{eap} of the summed-out node;
+\item a node is summed out and other nodes draw: a sampler of the marginal
+posterior, which also returns \code{accept} and \code{eap}.
+}
 
-A node whose messages have no closed form (`metropolis`) takes its mode by
+A node whose messages have no closed form (\code{metropolis}) takes its mode by
 Newton steps on its log conditional density, with slope and curvature
 from differences; a step is kept only if the density does not go down.
 
 Two things are checked when the code is written:
-* With a summed-out node the augmentation variables only appear inside
-  the messages averaged over the grid, at their mean: `(augment)` cannot
-  draw. Only a `quadrature()` variable can be summed out.
-* A node without a closed form works with the rows themselves, not with
-  the augmentation variables. After it, `(augment)` must come before any
-  node that reads the augmentation variables. Otherwise the sampler would
-  not keep the posterior and the EM objective could go down.
+\itemize{
+\item With a summed-out node the augmentation variables only appear inside
+the messages averaged over the grid, at their mean: \code{(augment)} cannot
+draw. Only a \code{quadrature()} variable can be summed out.
+\item A node without a closed form works with the rows themselves, not with
+the augmentation variables. After it, \code{(augment)} must come before any
+node that reads the augmentation variables. Otherwise the sampler would
+not keep the posterior and the EM objective could go down.
+}
 
-A mix of `draw` and `mode` is written as asked, with a warning in its
+A mix of \code{draw} and \code{mode} is written as asked, with a warning in its
 first lines: it runs like a sampler but its draws are not a sample from
-the posterior. For example with the item parameters at `mode` and the
-person parameters at `draw` (stochastic EM) the path of the item
+the posterior. For example with the item parameters at \code{mode} and the
+person parameters at \code{draw} (stochastic EM) the path of the item
 parameters moves around the marginal mode with less spread than the
 posterior has.
 
-[cond_fit()] runs rules. [cond_gibbs()] and [cond_ecm()] also take a graph
+\code{\link[=cond_fit]{cond_fit()}} runs rules. \code{\link[=cond_gibbs]{cond_gibbs()}} and \code{\link[=cond_ecm]{cond_ecm()}} also take a graph
 or rules in place of the model.
 }

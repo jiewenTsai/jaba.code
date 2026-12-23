@@ -22,17 +22,17 @@
 \method{plot}{jaba_cond_rules}(x, ...)
 }
 \arguments{
-\item{x}{A graph from [cond_messages()] or rules from [cond_rules()].}
+\item{x}{A graph from \code{\link[=cond_messages]{cond_messages()}} or rules from \code{\link[=cond_rules]{cond_rules()}}.}
 
-\item{...}{Passed to [jaba.ir::ir_mermaid()] (`direction =`),
-[jaba.ir::ir_dot()] (`rankdir =`) or [jaba.ir::ir_plot()] (`main =`).}
+\item{...}{Passed to \code{\link[jaba.ir:ir_graph_data]{jaba.ir::ir_mermaid()}} (\verb{direction =}),
+\code{\link[jaba.ir:ir_graph_data]{jaba.ir::ir_dot()}} (\verb{rankdir =}) or \code{\link[jaba.ir:ir_graph_data]{jaba.ir::ir_plot()}} (\verb{main =}).}
 }
 \value{
-`cond_mermaid()` and `cond_dot()` return one string. `plot()` draws
-  and returns the node and edge tables invisibly.
+\code{cond_mermaid()} and \code{cond_dot()} return one string. \code{plot()} draws
+and returns the node and edge tables invisibly.
 }
 \description{
-The graph of [cond_messages()] and the rules of [cond_rules()] as Mermaid
+The graph of \code{\link[=cond_messages]{cond_messages()}} and the rules of \code{\link[=cond_rules]{cond_rules()}} as Mermaid
 text, Graphviz DOT text or a base R plot.
 }
 \details{
@@ -40,13 +40,13 @@ Ellipses are the nodes (blocks of unknowns), labelled with their size and
 the family of their update. Boxes are the declarations of the model: one
 box per declaration, even when it is both the prior of one node and a row
 another node reads. An arrow is a message from a declaration to a node,
-labelled with its kind. A message changed with [set_message()] or added
-with [add_message()] is drawn thick, one dropped with [drop_message()]
-dashed. A node with a step of your own ([change_node()], [add_node()]) is
+labelled with its kind. A message changed with \code{\link[=set_message]{set_message()}} or added
+with \code{\link[=add_message]{add_message()}} is drawn thick, one dropped with \code{\link[=drop_message]{drop_message()}}
+dashed. A node with a step of your own (\code{\link[=change_node]{change_node()}}, \code{\link[=add_node]{add_node()}}) is
 marked.
 
 For rules, each node also carries its place in one pass and what is done
-with it (`draw`, `mode`, `sum out`), and the augmentation variables are a
+with it (\code{draw}, \code{mode}, \verb{sum out}), and the augmentation variables are a
 hexagon attached to the declarations that use them.
 }
 \examples{
