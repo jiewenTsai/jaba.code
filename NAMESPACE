@@ -1,3 +1,4 @@
+importFrom(utils, getFromNamespace)
 importFrom(jaba, cond_plan)
 importFrom(jaba, cond_model)
 importFrom(jaba, cond_gibbs)
