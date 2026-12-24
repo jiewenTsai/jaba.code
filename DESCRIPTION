@@ -1,16 +1,17 @@
 Package: jaba.code
-Title: Standalone R Code Generation and Message-Graph Rules for jaba.cond
-Version: 0.1.0
-Authors@R: person("Jie-Wen", "Tsai", email = "tsai.jiewen@gmail.com", role = c("aut", "cre"))
-Description: Translates planned 'jaba.cond' conditional models into readable,
+Title: Standalone R Code Generation and Message-Graph Rules for jaba
+Version: 0.1.1
+Authors@R: person("Jie-Wen", "Tsai", email = "tsai.jiewen@gmail.com", role = c("aut", "cre", "cph"))
+Description: Translates planned 'jaba' conditional models into readable,
     self-contained R functions for Gibbs sampling, joint-mode EM, ECM, and
     marginal-posterior sampling via an editable message-passing factor graph
     and per-node inference rules.
 License: GPL (>= 3)
 Encoding: UTF-8
 Depends: R (>= 4.4.0)
-Imports: jaba.ir (>= 0.6.0), jaba.cond (>= 0.4.0), stats, utils
+Imports: jaba.ir (>= 0.6.0), jaba (>= 0.10.0), stats, utils
 Suggests: testthat (>= 3.0.0)
-Remotes: jiewenTsai/jaba.ir, jiewenTsai/jaba.cond
+Remotes: jiewenTsai/jaba.ir, jaba=jiewenTsai/jaba.cond
 Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.2

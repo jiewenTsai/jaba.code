@@ -1,12 +1,12 @@
 # cond_code()：從計畫產生可以執行的程式 -------------------------------------------------------
 #
-# 產生的是一個 R 函數的原始碼：資料進去，抽樣值出來，裡面沒有 jaba.cond 的模型物件。每個區塊的
+# 產生的是一個 R 函數的原始碼：資料進去，抽樣值出來，裡面沒有 jaba 的模型物件。每個區塊的
 # 更新式已經代入這個模型（線性預測式、分組的索引、先驗的數字）。只有 R 沒有的抽樣器
-# （Polya-Gamma、截斷常態）呼叫 jaba.cond 的 cond_draw_pg()、cond_draw_tnorm()。
+# （Polya-Gamma、截斷常態）呼叫 jaba 的 cond_draw_pg()、cond_draw_tnorm()。
 # 和 cond_gibbs(rng = "r", moves = FALSE) 用同一個種子時，抽到的值相同（差在浮點加總的順序）。
 # 目前支援的區塊：normal（子宣告是 logit、probit、常態）、gamma、invgamma。其他區塊會說明是哪一個。
 
-code_stop <- function(...) stop("jaba.cond: cond_code() cannot write this model yet: ", sprintf(...), call. = FALSE)
+code_stop <- function(...) stop("jaba: cond_code() cannot write this model yet: ", sprintf(...), call. = FALSE)
 
 # 式子裡的 x[i]（i 是宣告的列索引、x 是和列一樣長的資料）改寫成 x。改不掉時回報
 code_strip <- function(cm, k, e) {
@@ -836,13 +836,13 @@ cond_code <- function(cm, method = c("gibbs", "ecm"), plan = NULL, file = NULL, 
   # ---- 組起來 ----
   model_lines <- deparse(cm$code %||% quote(NULL))
   head <- c(
-    sprintf("# Gibbs sampler written by jaba.cond::cond_code() (jaba.cond %s).", utils::packageVersion("jaba.cond")),
+    sprintf("# Gibbs sampler written by jaba.code::cond_code() (jaba %s).", utils::packageVersion("jaba")),
     if (length(mh_blocks) > 0) "# One sweep: the Metropolis blocks, augmentation variables, then every other block from its full conditional." else
       "# One sweep: augmentation variables, then every block from its full conditional.",
     "# cond_draw_pg() and cond_draw_tnorm() are the two samplers R does not have.",
     sprintf("%s <- function(data, n_iter = 2000, n_burn = 1000, init = list()) {", name),
-    "  cond_draw_pg <- jaba.cond::cond_draw_pg",
-    "  cond_draw_tnorm <- jaba.cond::cond_draw_tnorm",
+    "  cond_draw_pg <- jaba::cond_draw_pg",
+    "  cond_draw_tnorm <- jaba::cond_draw_tnorm",
     "  # sum x by group g into a vector of length n",
     "  sum_by <- function(x, g, n) {",
     "    s <- rowsum(x, rep_len(g, length(x)))",
@@ -879,7 +879,7 @@ cond_code <- function(cm, method = c("gibbs", "ecm"), plan = NULL, file = NULL, 
   if (all_mode) {
     # 沒有抽樣：不需要兩個抽樣器，函數的外形換成 EM（跑到目標函數不再變）
     head <- c(
-      sprintf("# EM algorithm written by jaba.cond::cond_code() (jaba.cond %s).", utils::packageVersion("jaba.cond")),
+      sprintf("# EM algorithm written by jaba.code::cond_code() (jaba %s).", utils::packageVersion("jaba")),
       "# Rules from cond_rules(): the augmentation variables are replaced by their mean and every node takes the mode",
       "# of the product of its messages. One iteration is one pass over the nodes; it does not lower the objective.",
       sprintf("%s <- function(data, max_iter = 5000, tol = 1e-8, init = list()) {", name),
@@ -1303,7 +1303,7 @@ code_ecm <- function(cm, plan, name, n_nodes, g = NULL, rules = NULL) {
   }
   num17 <- function(x) paste0("c(", paste(format(x, digits = 17), collapse = ", "), ")")
   head <- c(
-    sprintf("# ECM algorithm written by jaba.cond::cond_code() (jaba.cond %s).", utils::packageVersion("jaba.cond")),
+    sprintf("# ECM algorithm written by jaba.code::cond_code() (jaba %s).", utils::packageVersion("jaba")),
     sprintf("# %s is summed out on %d Gauss-Hermite nodes. One iteration: the E step gives every person's", latent, Q),
     "# posterior weight on every node; then every parameter block takes one CM step with the weights held fixed.",
     sprintf("%s <- function(data, max_iter = 1000, tol = 1e-6, init = list()) {", name),
@@ -1337,7 +1337,7 @@ code_ecm <- function(cm, plan, name, n_nodes, g = NULL, rules = NULL) {
       collapse = ", ")
     mixed <- any(vapply(setdiff(est, names(added)), act_of, "") == "mode")
     head <- c(
-      sprintf("# Sampler of the marginal posterior written by jaba.cond::cond_code() (jaba.cond %s).", utils::packageVersion("jaba.cond")),
+      sprintf("# Sampler of the marginal posterior written by jaba.code::cond_code() (jaba %s).", utils::packageVersion("jaba")),
       sprintf("# %s is summed out on %d Gauss-Hermite nodes, so the density of the other nodes is the marginal posterior", latent, Q),
       "# (the objective of the ECM algorithm). It has no closed form: every element moves by random-walk Metropolis.",
       if (mixed) rules_note,
@@ -1466,15 +1466,15 @@ graph_tables <- function(g) {
 # 使用者給的式子：字串或 quote() 都可以
 graph_expr <- function(x) {
   if (is.character(x)) x <- parse(text = x)[[1]]
-  if (!(is.language(x) || is.numeric(x))) stop("jaba.cond: give an expression as text or with quote()", call. = FALSE)
+  if (!(is.language(x) || is.numeric(x))) stop("jaba: give an expression as text or with quote()", call. = FALSE)
   x
 }
 
 graph_lines <- function(x, what) {
   if (is.null(x)) return(NULL)
-  if (!is.character(x)) stop(sprintf("jaba.cond: `%s` must be R code as text, one line per element", what), call. = FALSE)
+  if (!is.character(x)) stop(sprintf("jaba: `%s` must be R code as text, one line per element", what), call. = FALSE)
   x <- unlist(strsplit(x, "\n", fixed = TRUE))
-  tryCatch(parse(text = x), error = function(e) stop(sprintf("jaba.cond: the code in `%s` does not parse: %s", what, conditionMessage(e)),
+  tryCatch(parse(text = x), error = function(e) stop(sprintf("jaba: the code in `%s` does not parse: %s", what, conditionMessage(e)),
     call. = FALSE))
   x
 }
@@ -1537,10 +1537,10 @@ set_message <- function(g, from, to, ...) {
   stopifnot(inherits(g, "jaba_cond_messages"))
   new <- list(...)
   hit <- which(vapply(g$messages, \(m) identical(m$from, from) && identical(m$to, to), logical(1)))
-  if (length(hit) != 1) stop(sprintf("jaba.cond: %s edge from `%s` to `%s`", if (length(hit) == 0) "there is no" else "more than one", from, to),
+  if (length(hit) != 1) stop(sprintf("jaba: %s edge from `%s` to `%s`", if (length(hit) == 0) "there is no" else "more than one", from, to),
     call. = FALSE)
   m <- g$messages[[hit]]
-  if (m$kind == "prior") stop(sprintf("jaba.cond: the prior of `%s` cannot be changed here; change the node with change_node()", to), call. = FALSE)
+  if (m$kind == "prior") stop(sprintf("jaba: the prior of `%s` cannot be changed here; change the node with change_node()", to), call. = FALSE)
   ok <- if (m$kind == "density") {
     c("density", "group")
   } else if (m$kind == "gamma") {
@@ -1550,7 +1550,7 @@ set_message <- function(g, from, to, ...) {
   }
   bad <- setdiff(names(new), ok)
   if (length(new) == 0 || is.null(names(new)) || length(bad) > 0) {
-    stop(sprintf("jaba.cond: this %s message has %s", m$kind, paste(ok, collapse = ", ")), call. = FALSE)
+    stop(sprintf("jaba: this %s message has %s", m$kind, paste(ok, collapse = ", ")), call. = FALSE)
   }
   for (f in names(new)) m[[f]] <- graph_expr(new[[f]])
   m$changed <- TRUE
@@ -1563,9 +1563,9 @@ set_message <- function(g, from, to, ...) {
 drop_message <- function(g, from, to) {
   stopifnot(inherits(g, "jaba_cond_messages"))
   hit <- which(vapply(g$messages, \(m) identical(m$from, from) && identical(m$to, to), logical(1)))
-  if (length(hit) != 1) stop(sprintf("jaba.cond: %s edge from `%s` to `%s`", if (length(hit) == 0) "there is no" else "more than one", from, to),
+  if (length(hit) != 1) stop(sprintf("jaba: %s edge from `%s` to `%s`", if (length(hit) == 0) "there is no" else "more than one", from, to),
     call. = FALSE)
-  if (g$messages[[hit]]$kind == "prior") stop(sprintf("jaba.cond: the prior of `%s` cannot be dropped", to), call. = FALSE)
+  if (g$messages[[hit]]$kind == "prior") stop(sprintf("jaba: the prior of `%s` cannot be dropped", to), call. = FALSE)
   if (isTRUE(g$messages[[hit]]$added)) g$messages[[hit]] <- NULL else g$messages[[hit]]$dropped <- TRUE
   graph_tables(g)
 }
@@ -1578,9 +1578,9 @@ drop_message <- function(g, from, to) {
 #' @export
 add_message <- function(g, from, to, y = NULL, ..., rows = NULL) {
   stopifnot(inherits(g, "jaba_cond_messages"))
-  if (!to %in% names(g$plan)) stop(sprintf("jaba.cond: there is no node `%s`", to), call. = FALSE)
+  if (!to %in% names(g$plan)) stop(sprintf("jaba: there is no node `%s`", to), call. = FALSE)
   if (any(vapply(g$messages, \(m) identical(m$from, from) && identical(m$to, to), logical(1)))) {
-    stop(sprintf("jaba.cond: there is already an edge from `%s` to `%s`; change it with set_message()", from, to), call. = FALSE)
+    stop(sprintf("jaba: there is already an edge from `%s` to `%s`; change it with set_message()", from, to), call. = FALSE)
   }
   b <- g$plan[[to]]
   new <- lapply(list(...), graph_expr)
@@ -1588,18 +1588,18 @@ add_message <- function(g, from, to, y = NULL, ..., rows = NULL) {
   need <- switch(kind, normal = "scale", gamma = "eta", density = c("density", "group"))
   ok <- switch(kind, normal = c("c1", "c0", "group", "scale"), gamma = c("scale1", "eta", "group"), density = c("density", "group"))
   if (length(setdiff(names(new), ok)) > 0 || !all(need %in% names(new)) || (length(new) > 0 && is.null(names(new)))) {
-    stop(sprintf("jaba.cond: a %s message to `%s` has %s; give at least %s", kind, to, paste(ok, collapse = ", "), paste(need, collapse = ", ")),
+    stop(sprintf("jaba: a %s message to `%s` has %s; give at least %s", kind, to, paste(ok, collapse = ", "), paste(need, collapse = ", ")),
       call. = FALSE)
   }
   m <- c(list(from = from, to = to, decl = NA_integer_, family = if (kind == "density") "general" else "gauss", kind = kind, n = b$n_elem,
     added = TRUE), new)
   if (kind != "density") {
-    if (is.null(y)) stop("jaba.cond: give `y`, the response of the new rows", call. = FALSE)
+    if (is.null(y)) stop("jaba: give `y`, the response of the new rows", call. = FALSE)
     m$y <- graph_expr(y)
     env <- c(g$cm$values, as.list(g$cm$input_env), lapply(g$added, \(a) a$start))
     rows <- rows %||% tryCatch(length(eval(m$y, env, baseenv())), error = function(e) NULL)
   }
-  if (is.null(rows)) stop("jaba.cond: give `rows`, the number of rows of the new message", call. = FALSE)
+  if (is.null(rows)) stop("jaba: give `rows`, the number of rows of the new message", call. = FALSE)
   # 一個值的 y（例如新加的節點）：節點的每個元素各有一列讀它
   if (kind != "density" && rows == 1 && b$n_elem > 1 && is.null(m$group)) rows <- b$n_elem
   m$rows <- rows
@@ -1611,7 +1611,7 @@ add_message <- function(g, from, to, y = NULL, ..., rows = NULL) {
   # 沒給 group：節點只有一個元素時每一列都讀它，列數等於元素數時一列對一個元素
   if (is.null(m$group)) {
     m$group <- if (b$n_elem == 1) 1 else if (rows == b$n_elem) call("seq_len", as.numeric(rows)) else
-      stop("jaba.cond: give `group`, the element of the node each row reads", call. = FALSE)
+      stop("jaba: give `group`, the element of the node each row reads", call. = FALSE)
   }
   g$messages[[length(g$messages) + 1]] <- m
   graph_tables(g)
@@ -1621,7 +1621,7 @@ add_message <- function(g, from, to, y = NULL, ..., rows = NULL) {
 #' @export
 change_node <- function(g, node, gibbs = NULL, ecm = NULL) {
   stopifnot(inherits(g, "jaba_cond_messages"))
-  if (!node %in% names(g$plan)) stop(sprintf("jaba.cond: there is no node `%s`; add_node() adds one", node), call. = FALSE)
+  if (!node %in% names(g$plan)) stop(sprintf("jaba: there is no node `%s`; add_node() adds one", node), call. = FALSE)
   g$custom$gibbs[[node]] <- graph_lines(gibbs, "gibbs")
   g$custom$ecm[[node]] <- graph_lines(ecm, "ecm")
   graph_tables(g)
@@ -1631,17 +1631,17 @@ change_node <- function(g, node, gibbs = NULL, ecm = NULL) {
 #' @export
 add_node <- function(g, name, start, gibbs = NULL, ecm = NULL) {
   stopifnot(inherits(g, "jaba_cond_messages"))
-  if (!identical(make.names(name), name)) stop(sprintf("jaba.cond: `%s` is not a valid name", name), call. = FALSE)
-  if (name %in% c(names(g$plan), ls(g$cm$input_env), names(g$cm$values))) stop(sprintf("jaba.cond: the name `%s` is already used", name), call. = FALSE)
-  if (!is.numeric(start)) stop("jaba.cond: `start` must be numeric", call. = FALSE)
-  if (is.null(gibbs) && is.null(ecm)) stop("jaba.cond: give the code that updates the node (`gibbs`, `ecm` or both)", call. = FALSE)
+  if (!identical(make.names(name), name)) stop(sprintf("jaba: `%s` is not a valid name", name), call. = FALSE)
+  if (name %in% c(names(g$plan), ls(g$cm$input_env), names(g$cm$values))) stop(sprintf("jaba: the name `%s` is already used", name), call. = FALSE)
+  if (!is.numeric(start)) stop("jaba: `start` must be numeric", call. = FALSE)
+  if (is.null(gibbs) && is.null(ecm)) stop("jaba: give the code that updates the node (`gibbs`, `ecm` or both)", call. = FALSE)
   g$added[[name]] <- list(name = name, start = start, gibbs = graph_lines(gibbs, "gibbs"), ecm = graph_lines(ecm, "ecm"))
   graph_tables(g)
 }
 
 #' @export
 print.jaba_cond_messages <- function(x, ...) {
-  cat("jaba.cond messages: one variable node per block, one edge per declaration that reads it\n\nnodes\n")
+  cat("jaba messages: one variable node per block, one edge per declaration that reads it\n\nnodes\n")
   print(if (any(x$nodes$own_step != "")) x$nodes else x$nodes[names(x$nodes) != "own_step"], row.names = FALSE, right = FALSE)
   cat("\nedges (for gamma messages c1 is the row scale at 1 and c0 the row mean)\n")
   print(if (any(x$edges$changed != "")) x$edges else x$edges[names(x$edges) != "changed"], row.names = FALSE, right = FALSE)
@@ -1690,7 +1690,7 @@ print.jaba_cond_messages <- function(x, ...) {
 #'   `function(data, max_iter, tol, init)`. It stops when one iteration
 #'   changes the objective, the log posterior density of all nodes, by less
 #'   than `tol`, and returns `values`, `objective` (one value per iteration),
-#'   `iterations` and `converged`. This program does not need jaba.cond;
+#'   `iterations` and `converged`. This program does not need jaba;
 #' * a node is summed out and no node draws: ECM, the same arguments and
 #'   results as EM, with `weights` and `eap` of the summed-out node;
 #' * a node is summed out and other nodes draw: a sampler of the marginal
@@ -1735,7 +1735,7 @@ cond_rules <- function(g, method = c("gibbs", "em", "ecm", "marginal")) {
   closed <- vapply(plan, \(b) b$update %in% c("normal", "gamma", "invgamma"), logical(1))
   latent <- g$cm$latent$quadrature
   if (method %in% c("ecm", "marginal") && is.null(latent)) {
-    stop(sprintf("jaba.cond: the \"%s\" rules need a quadrature() variable to sum out", method), call. = FALSE)
+    stop(sprintf("jaba: the \"%s\" rules need a quadrature() variable to sum out", method), call. = FALSE)
   }
   # 列的順序就是一輪裡的順序。"ecm" 照計畫的順序（CM 步的順序），其他照抽樣器的預設順序
   nodes <- if (method %in% c("ecm", "marginal")) c(if (length(augmented_decls(plan)) > 0) "(augment)", names(plan), names(g$added)) else code_order(plan, g)
@@ -1781,7 +1781,7 @@ rules_check <- function(r) {
   plan <- r$graph$plan
   if (any(tab$act == "sum out")) {
     if (identical(tab$act[match("(augment)", tab$node)], "draw")) {
-      stop(paste0("jaba.cond: with a summed-out node the augmentation variables cannot be drawn: they only appear inside the messages ",
+      stop(paste0("jaba: with a summed-out node the augmentation variables cannot be drawn: they only appear inside the messages ",
         "averaged over the grid, at their mean. Give `(augment)` the rule \"mean\""), call. = FALSE)
     }
     return(invisible(r))
@@ -1796,7 +1796,7 @@ rules_check <- function(r) {
       v <- tab$node[(i + j - 1) %% n + 1]
       if (v == "(augment)") break
       if (reads_aug(v)) {
-        stop(sprintf(paste0("jaba.cond: `%s` comes after `%s` without `(augment)` in between. `%s` has no closed form and works with ",
+        stop(sprintf(paste0("jaba: `%s` comes after `%s` without `(augment)` in between. `%s` has no closed form and works with ",
           "the rows themselves, so the augmentation variables are out of date after it: put `(augment)` before `%s` (set_order())"),
           v, tab$node[i], tab$node[i], v), call. = FALSE)
       }
@@ -1810,13 +1810,13 @@ rules_check <- function(r) {
 set_rule <- function(r, node, act) {
   stopifnot(inherits(r, "jaba_cond_rules"))
   i <- match(node, r$nodes$node)
-  if (is.na(i)) stop(sprintf("jaba.cond: there is no node `%s`", node), call. = FALSE)
-  if (r$nodes$act[i] == "own step") stop(sprintf("jaba.cond: `%s` runs your own step (add_node()); it has no rule to change", node), call. = FALSE)
+  if (is.na(i)) stop(sprintf("jaba: there is no node `%s`", node), call. = FALSE)
+  if (r$nodes$act[i] == "own step") stop(sprintf("jaba: `%s` runs your own step (add_node()); it has no rule to change", node), call. = FALSE)
   latent <- r$graph$cm$latent$quadrature
   ok <- if (node == "(augment)") c("draw", "mean") else c("draw", "mode", if (node %in% latent) "sum out")
   if (!act %in% ok) {
-    if (act == "sum out") stop(sprintf("jaba.cond: `%s` cannot be summed out: declare it with quadrature() in the model", node), call. = FALSE)
-    stop(sprintf("jaba.cond: the rule of `%s` is one of: %s", node, paste(ok, collapse = ", ")), call. = FALSE)
+    if (act == "sum out") stop(sprintf("jaba: `%s` cannot be summed out: declare it with quadrature() in the model", node), call. = FALSE)
+    stop(sprintf("jaba: the rule of `%s` is one of: %s", node, paste(ok, collapse = ", ")), call. = FALSE)
   }
   r$nodes$act[i] <- act
   r$changed <- union(r$changed, node)
@@ -1831,7 +1831,7 @@ set_order <- function(r, order) {
   stopifnot(inherits(r, "jaba_cond_rules"))
   bad <- setdiff(order, r$nodes$node)
   if (length(bad) > 0 || anyDuplicated(order)) {
-    stop(sprintf("jaba.cond: `order` must name nodes once each; the nodes are: %s", paste(r$nodes$node, collapse = ", ")), call. = FALSE)
+    stop(sprintf("jaba: `order` must name nodes once each; the nodes are: %s", paste(r$nodes$node, collapse = ", ")), call. = FALSE)
   }
   r$nodes <- r$nodes[match(c(order, setdiff(r$nodes$node, order)), r$nodes$node), ]
   r$changed <- union(r$changed, "(order)")
@@ -1853,7 +1853,7 @@ rules_note <- c(
 
 #' @export
 print.jaba_cond_rules <- function(x, ...) {
-  cat(sprintf("jaba.cond rules (%s%s): what each node does with the product of its messages\n", x$method,
+  cat(sprintf("jaba rules (%s%s): what each node does with the product of its messages\n", x$method,
     if (length(x$changed) > 0) sprintf(", changed: %s", paste(x$changed, collapse = ", ")) else ""))
   print(x$nodes, row.names = FALSE, right = FALSE)
   kind <- rules_kind(x)
@@ -1882,10 +1882,10 @@ graph_fit <- function(x, want = NULL, n_iter = NULL, n_burn = NULL, init = list(
   }
   kind <- rules_kind(r)
   if (identical(want, "gibbs") && kind != "sampler") {
-    stop("jaba.cond: these rules do not draw, so they are not for cond_gibbs(): use cond_ecm() or cond_fit()", call. = FALSE)
+    stop("jaba: these rules do not draw, so they are not for cond_gibbs(): use cond_ecm() or cond_fit()", call. = FALSE)
   }
   if (identical(want, "ecm") && kind == "sampler") {
-    stop("jaba.cond: these rules draw, so they are not for cond_ecm(): use cond_gibbs() or cond_fit()", call. = FALSE)
+    stop("jaba: these rules draw, so they are not for cond_ecm(): use cond_gibbs() or cond_fit()", call. = FALSE)
   }
   cm <- r$graph$cm
   code <- cond_code(r, n_nodes = n_nodes)

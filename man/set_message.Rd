@@ -19,25 +19,25 @@ change_node(g, node, gibbs = NULL, ecm = NULL)
 add_node(g, name, start, gibbs = NULL, ecm = NULL)
 }
 \arguments{
-\item{g}{A graph from [cond_messages()].}
+\item{g}{A graph from \code{\link[=cond_messages]{cond_messages()}}.}
 
 \item{from, to}{The edge: the variable a declaration defines, and the node
 that reads it.}
 
-\item{...}{Named expressions, as text or with `quote()`.}
+\item{...}{Named expressions, as text or with \code{quote()}.}
 
-\item{y}{For `add_message()`: the response of the new rows, a node or data
-(not needed for a `density` message).}
+\item{y}{For \code{add_message()}: the response of the new rows, a node or data
+(not needed for a \code{density} message).}
 
-\item{rows}{For `add_message()`: the number of rows, when it cannot be
-found from `y`.}
+\item{rows}{For \code{add_message()}: the number of rows, when it cannot be
+found from \code{y}.}
 
 \item{node, name}{The node.}
 
-\item{gibbs, ecm}{R code as text (one line per element): `gibbs` for
-programs that draw, `ecm` for programs that take modes (ECM, and EM
-from the `"em"` rules). `NULL` keeps the built-in update
-(`change_node()`) or leaves the node out of that program (`add_node()`).}
+\item{gibbs, ecm}{R code as text (one line per element): \code{gibbs} for
+programs that draw, \code{ecm} for programs that take modes (ECM, and EM
+from the \code{"em"} rules). \code{NULL} keeps the built-in update
+(\code{change_node()}) or leaves the node out of that program (\code{add_node()}).}
 
 \item{start}{The start value of the new node.}
 }
@@ -45,44 +45,45 @@ from the `"em"` rules). `NULL` keeps the built-in update
 The changed graph.
 }
 \description{
-`g <- cond_messages(cm)` is the graph; `cond_code(g, "gibbs")` or
-`cond_code(g, "ecm")` writes the program from it. These functions change
+\code{g <- cond_messages(cm)} is the graph; \code{cond_code(g, "gibbs")} or
+\code{cond_code(g, "ecm")} writes the program from it. These functions change
 the graph first.
 }
 \details{
-* `set_message()` changes the expressions of one edge. A normal message
-  has `c1`, `c0` (the row's linear predictor is `c0 + c1 * x[group]`),
-  `group`, and `scale` (normal rows) or `size` (logit rows). A gamma
-  message has `scale1` (the row scale when the node is 1), `eta` (the row
-  mean) and `group`. Both programs use the changed message. Only this edge
-  changes: when the change stands for a different model, change the other
-  edges of the same declaration too.
-* `change_node()` replaces the update of one node with your own R code: lines
-  that assign the node. The code can use every node and data variable by
-  name, and in ECM code `W` (persons by nodes weights) and `nodes`. This
-  also works for nodes [cond_code()] cannot write itself.
-* `add_node()` adds a node that is not in the model, with a start value
-  and the code that updates it, run at the end of each sweep (or of each
-  round of CM steps). It is returned with the other nodes. To make other
-  nodes read it, change their messages or steps.
+\itemize{
+\item \code{set_message()} changes the expressions of one edge. A normal message
+has \code{c1}, \code{c0} (the row's linear predictor is \code{c0 + c1 * x[group]}),
+\code{group}, and \code{scale} (normal rows) or \code{size} (logit rows). A gamma
+message has \code{scale1} (the row scale when the node is 1), \code{eta} (the row
+mean) and \code{group}. Both programs use the changed message. Only this edge
+changes: when the change stands for a different model, change the other
+edges of the same declaration too.
+\item \code{change_node()} replaces the update of one node with your own R code: lines
+that assign the node. The code can use every node and data variable by
+name, and in ECM code \code{W} (persons by nodes weights) and \code{nodes}. This
+also works for nodes \code{\link[=cond_code]{cond_code()}} cannot write itself.
+\item \code{add_node()} adds a node that is not in the model, with a start value
+and the code that updates it, run at the end of each sweep (or of each
+round of CM steps). It is returned with the other nodes. To make other
+nodes read it, change their messages or steps.
+\item \code{drop_message()} removes an edge: the node no longer reads those rows.
+\item \code{add_message()} adds an edge: new rows with response \code{y} that the node
+\code{to} reads. \code{from} is a label for the new factor. For a normal node give
+\code{scale} (and \code{c1}, \code{c0}, \code{group} when they are not 1, 0 and one row per
+element): the rows are \code{y ~ N(c0 + c1 * x[group], scale)}. For a
+precision or variance node give \code{eta}, the row mean (and \code{scale1},
+\code{group}). For a node without a closed form give \code{density}, the log
+density of every row, with \code{group} and \code{rows}. With \code{add_node()} this
+puts a new level into the graph: a node, and the rows other nodes read
+from it.
+}
 
-* `drop_message()` removes an edge: the node no longer reads those rows.
-* `add_message()` adds an edge: new rows with response `y` that the node
-  `to` reads. `from` is a label for the new factor. For a normal node give
-  `scale` (and `c1`, `c0`, `group` when they are not 1, 0 and one row per
-  element): the rows are `y ~ N(c0 + c1 * x[group], scale)`. For a
-  precision or variance node give `eta`, the row mean (and `scale1`,
-  `group`). For a node without a closed form give `density`, the log
-  density of every row, with `group` and `rows`. With `add_node()` this
-  puts a new level into the graph: a node, and the rows other nodes read
-  from it.
-
-A message of kind `density` (a node without a closed form) has `density`,
-the log density of every row, and `group`, the element (or the unit) of
-the node each row belongs to; `set_message()` changes them.
+A message of kind \code{density} (a node without a closed form) has \code{density},
+the log density of every row, and \code{group}, the element (or the unit) of
+the node each row belongs to; \code{set_message()} changes them.
 
 The objective of the EM and ECM programs is the model as declared plus the
-factors added with `add_message()`. After `set_message()`,
-`drop_message()` or `change_node()` that is no longer what a pass
-maximises, so those programs stop when no value moves by more than `tol`.
+factors added with \code{add_message()}. After \code{set_message()},
+\code{drop_message()} or \code{change_node()} that is no longer what a pass
+maximises, so those programs stop when no value moves by more than \code{tol}.
 }

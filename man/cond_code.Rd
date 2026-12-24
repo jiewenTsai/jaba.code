@@ -14,33 +14,32 @@ cond_code(
 )
 }
 \arguments{
-\item{cm}{A model from [cond_model()], or a graph from [cond_messages()]
-(changed with [set_message()], [change_node()] or [add_node()]).}
+\item{cm}{A model from \code{\link[=cond_model]{cond_model()}}, or a graph from \code{\link[=cond_messages]{cond_messages()}}
+(changed with \code{\link[=set_message]{set_message()}}, \code{\link[=change_node]{change_node()}} or \code{\link[=add_node]{add_node()}}).}
 
-\item{method}{`"gibbs"` for the sampler, `"ecm"` for the ECM algorithm
-that finds the posterior mode with the `quadrature()` variable summed
-out on a grid. The ECM function takes `data`, `max_iter`, `tol` and
-`init` and returns `values`, `objective` (one value per iteration),
-`weights` (persons by nodes) and `eap`. It is the plain algorithm: the
-same iterations as `cond_ecm(cm, accelerate = FALSE, newton = FALSE,
-collapse = FALSE)`, without the jump that [cond_ecm()] tries every 25
+\item{method}{\code{"gibbs"} for the sampler, \code{"ecm"} for the ECM algorithm
+that finds the posterior mode with the \code{quadrature()} variable summed
+out on a grid. The ECM function takes \code{data}, \code{max_iter}, \code{tol} and
+\code{init} and returns \code{values}, \code{objective} (one value per iteration),
+\code{weights} (persons by nodes) and \code{eap}. It is the plain algorithm: the
+same iterations as \code{cond_ecm(cm, accelerate = FALSE, newton = FALSE, collapse = FALSE)}, without the jump that \code{\link[=cond_ecm]{cond_ecm()}} tries every 25
 iterations, so it reaches the same mode in more iterations. So far for
-one `quadrature()` variable with a fixed normal prior. The sizes of the
+one \code{quadrature()} variable with a fixed normal prior. The sizes of the
 data are written into the code: it runs on data of the same shape.}
 
-\item{plan}{A plan from [cond_plan()].}
+\item{plan}{A plan from \code{\link[=cond_plan]{cond_plan()}}.}
 
 \item{file}{If given, the code is also written to this file.}
 
 \item{name}{The name of the function in the code.}
 
-\item{n_nodes}{For `"ecm"`: the number of nodes, as in [cond_ecm()].}
+\item{n_nodes}{For \code{"ecm"}: the number of nodes, as in \code{\link[=cond_ecm]{cond_ecm()}}.}
 }
 \value{
-The code, a character vector of class `jaba_cond_code` (one line
-  per element). `eval(parse(text = code))` defines the function, which
-  takes `data`, `n_iter`, `n_burn` and `init` (a list of start values) and
-  returns a list with `draws` and `values`.
+The code, a character vector of class \code{jaba_cond_code} (one line
+per element). \code{eval(parse(text = code))} defines the function, which
+takes \code{data}, \code{n_iter}, \code{n_burn} and \code{init} (a list of start values) and
+returns a list with \code{draws} and \code{values}.
 }
 \description{
 Returns the source of an R function that runs the Gibbs sampler of this
@@ -48,11 +47,11 @@ model: data in, draws out. The update of every block is written out for
 this model (its linear predictor, the index it is summed over, the numbers
 of its prior), so the code can be read, changed and run without the model
 object. Only the samplers R does not have (Pólya–Gamma, truncated normal)
-are calls to [cond_draw_pg()] and [cond_draw_tnorm()].
+are calls to \code{\link[=cond_draw_pg]{cond_draw_pg()}} and \code{\link[=cond_draw_tnorm]{cond_draw_tnorm()}}.
 }
 \details{
 With the same seed the function draws the same values as
-`cond_gibbs(cm, rng = "r", mh = "rw", moves = FALSE)`, up to the order of
+\code{cond_gibbs(cm, rng = "r", mh = "rw", moves = FALSE)}, up to the order of
 floating point sums.
 
 Blocks that can be written so far: normal blocks whose children are logit,
@@ -60,5 +59,5 @@ probit or normal rows, gamma and inverse gamma blocks, and Metropolis
 blocks (random walk, with the step sizes tuned during burn-in) whose
 children are logit, probit, normal, lognormal, partial credit or ordered
 rows. For any other block the error names it. With Metropolis blocks the
-function also returns `accept`, the acceptance rate of each.
+function also returns \code{accept}, the acceptance rate of each.
 }

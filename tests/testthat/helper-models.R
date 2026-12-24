@@ -1,4 +1,4 @@
-library(jaba.cond)
+library(jaba)
 # 測試用的小模型與資料（2PL、probit、對數常態反應時間）
 sim_2pl <- function(N = 60, J = 5, seed = 1) {
   set.seed(seed)

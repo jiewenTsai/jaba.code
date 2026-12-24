@@ -94,7 +94,7 @@ test_that("cond_draw_tnorm() respects its bounds and is the sampler of the trunc
   set.seed(5)
   a <- cond_draw_tnorm(c(0.3, -1), c(1, 2), c(0, -Inf), c(Inf, 0))
   set.seed(5)
-  b <- jaba.cond:::.draw_tgauss(1 / c(1, 2)^2, c(0.3, -1) / c(1, 2)^2, c(0, -Inf), c(Inf, 0))
+  b <- jaba:::.draw_tgauss(1 / c(1, 2)^2, c(0.3, -1) / c(1, 2)^2, c(0, -Inf), c(Inf, 0))
   expect_equal(a, as.vector(b), tolerance = 1e-12)
 })
 
@@ -227,8 +227,8 @@ test_that("the \"em\" rules (augmentation at its mean, every node at its mode) f
     r <- cond_rules(cm, "em")
     expect_true(all(r$nodes$act %in% c("mode", "mean")))
     code <- cond_code(r)
-    # 沒有抽樣，也不需要 jaba.cond
-    expect_false(any(grepl("rnorm|rgamma|cond_draw|jaba.cond::", code[-1])))
+    # 沒有抽樣，也不需要 jaba
+    expect_false(any(grepl("rnorm|rgamma|cond_draw|jaba::", code[-1])))
     out <- run_code(code)(d, tol = 1e-12)
     ref <- cond_ecm(cm, prior = "map", tol = 1e-12, max_iter = 5000)
     expect_true(out$converged)
