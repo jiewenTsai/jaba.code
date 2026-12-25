@@ -330,14 +330,18 @@ code_free <- function(s) {
 #'   (changed with [set_message()], [change_node()] or [add_node()]).
 #' @param method `"gibbs"` for the sampler, `"ecm"` for the ECM algorithm
 #'   that finds the posterior mode with the `quadrature()` variable summed
-#'   out on a grid. The ECM function takes `data`, `max_iter`, `tol` and
-#'   `init` and returns `values`, `objective` (one value per iteration),
-#'   `weights` (persons by nodes) and `eap`. It is the plain algorithm: the
-#'   same iterations as `cond_ecm(cm, accelerate = FALSE, newton = FALSE,
-#'   collapse = FALSE)`, without the jump that [cond_ecm()] tries every 25
-#'   iterations, so it reaches the same mode in more iterations. So far for
-#'   one `quadrature()` variable with a fixed normal prior. The sizes of the
-#'   data are written into the code: it runs on data of the same shape.
+#'   out on a grid, `"cavi"` for full-Bayes coordinate ascent variational
+#'   inference, or `"cvb"` for Collapsed Variational Bayes with the
+#'   `quadrature()` variable integrated out on a grid. The ECM function takes
+#'   `data`, `max_iter`, `tol` and `init` and returns `values`, `objective`
+#'   (one value per iteration), `weights` (persons by nodes) and `eap`. It is
+#'   the plain algorithm: the same iterations as `cond_ecm(cm, accelerate = FALSE,
+#'   newton = FALSE, collapse = FALSE)`, without the jump that [cond_ecm()] tries
+#'   every 25 iterations, so it reaches the same mode in more iterations. The
+#'   `"cavi"` / `"cvb"` functions return `means`, `sds`, `values`, `iterations`,
+#'   and `converged` (plus `weights` and `eap` for `"cvb"`). So far for one
+#'   `quadrature()` variable with a fixed normal prior. The sizes of the data
+#'   are written into the code: it runs on data of the same shape.
 #' @param plan A plan from [cond_plan()].
 #' @param file If given, the code is also written to this file.
 #' @param name The name of the function in the code.
@@ -347,7 +351,7 @@ code_free <- function(s) {
 #'   takes `data`, `n_iter`, `n_burn` and `init` (a list of start values) and
 #'   returns a list with `draws` and `values`.
 #' @export
-cond_code <- function(cm, method = c("gibbs", "ecm"), plan = NULL, file = NULL, name = NULL, n_nodes = NULL) {
+cond_code <- function(cm, method = c("gibbs", "ecm", "cavi", "cvb"), plan = NULL, file = NULL, name = NULL, n_nodes = NULL) {
   method <- match.arg(method)
   g <- NULL
   rules <- NULL
@@ -355,7 +359,8 @@ cond_code <- function(cm, method = c("gibbs", "ecm"), plan = NULL, file = NULL, 
     rules <- cm
     cm <- rules$graph
     rules_check(rules)
-    method <- if (any(rules$nodes$act == "sum out")) "ecm" else "gibbs"
+    rk <- rules_kind(rules)
+    method <- if (rk %in% c("cavi", "cvb")) rk else if (any(rules$nodes$act == "sum out")) "ecm" else "gibbs"
   }
   if (inherits(cm, "jaba_cond_messages")) {
     g <- cm
@@ -364,6 +369,12 @@ cond_code <- function(cm, method = c("gibbs", "ecm"), plan = NULL, file = NULL, 
   }
   plan <- plan %||% cond_plan(cm)
   if (!is.null(cm$cml)) code_stop("conditional likelihood models")
+  if (method %in% c("cavi", "cvb")) {
+    if (is.null(rules)) rules <- cond_rules(g %||% cond_messages(cm, plan), method)
+    out <- unname(code_cavi(cm, plan, name, n_nodes, g, rules = rules))
+    if (!is.null(file)) writeLines(out, file)
+    return(structure(out, class = "jaba_cond_code"))
+  }
   if (method == "ecm") {
     out <- unname(code_ecm(cm, plan, name, n_nodes, g, rules = rules))
     if (!is.null(file)) writeLines(out, file)
@@ -1661,7 +1672,7 @@ print.jaba_cond_messages <- function(x, ...) {
 #' The node `(augment)` stands for the augmentation variables (Pólya–Gamma,
 #' latent probit response): `draw` them, or replace them by their `mean`.
 #'
-#' Four sets of rules are built in:
+#' Six sets of rules are built in:
 #' * `"gibbs"`: every node draws. The Gibbs sampler.
 #' * `"em"`: augmentation at its mean, every node takes the mode. EM for the
 #'   joint posterior mode of all nodes.
@@ -1674,6 +1685,10 @@ print.jaba_cond_messages <- function(x, ...) {
 #'   posterior; one move costs one pass over the grid. [cond_gibbs()] with
 #'   `collapse = TRUE` samples the same distribution faster, with a joint
 #'   proposal.
+#' * `"cavi"`: every node updates its variational distribution `q` by coordinate
+#'   ascent (mean-field CAVI), with `(augment)` set to `"variational"`.
+#' * `"cvb"`: the `quadrature()` node is summed out on its grid and every other
+#'   node updates its variational distribution `q` (Collapsed Variational Bayes).
 #'
 #' `set_rule()` changes the rule of one node, for example a sampler in which
 #' one block is held at its conditional mode. [cond_code()] writes the
@@ -1723,27 +1738,28 @@ print.jaba_cond_messages <- function(x, ...) {
 #' @param method The built-in set of rules to start from.
 #' @param r Rules from `cond_rules()`.
 #' @param node A node, or `"(augment)"`.
-#' @param act `"draw"`, `"mode"` or, for a `quadrature()` variable,
-#'   `"sum out"`; for `"(augment)"`, `"draw"` or `"mean"`.
+#' @param act `"draw"`, `"mode"`, `"cavi"` or, for a `quadrature()` variable,
+#'   `"sum out"`; for `"(augment)"`, `"draw"`, `"mean"` or `"variational"`.
 #' @return An object of class `jaba_cond_rules`.
 #' @export
-cond_rules <- function(g, method = c("gibbs", "em", "ecm", "marginal")) {
+cond_rules <- function(g, method = c("gibbs", "em", "ecm", "marginal", "cavi", "cvb")) {
   if (inherits(g, "jaba_cond")) g <- cond_messages(g)
   stopifnot(inherits(g, "jaba_cond_messages"))
   method <- match.arg(method)
   plan <- g$plan
   closed <- vapply(plan, \(b) b$update %in% c("normal", "gamma", "invgamma"), logical(1))
   latent <- g$cm$latent$quadrature
-  if (method %in% c("ecm", "marginal") && is.null(latent)) {
+  if (method %in% c("ecm", "marginal", "cvb") && is.null(latent)) {
     stop(sprintf("jaba: the \"%s\" rules need a quadrature() variable to sum out", method), call. = FALSE)
   }
-  # 列的順序就是一輪裡的順序。"ecm" 照計畫的順序（CM 步的順序），其他照抽樣器的預設順序
-  nodes <- if (method %in% c("ecm", "marginal")) c(if (length(augmented_decls(plan)) > 0) "(augment)", names(plan), names(g$added)) else code_order(plan, g)
+  # 列的順序就是一輪裡的順序。"ecm"/"cvb" 照計畫的順序，其他照抽樣器的預設順序
+  nodes <- if (method %in% c("ecm", "marginal", "cvb")) c(if (length(augmented_decls(plan)) > 0) "(augment)", names(plan), names(g$added)) else code_order(plan, g)
   act <- vapply(nodes, \(v) {
-    if (v == "(augment)") return(if (method == "gibbs") "draw" else "mean")
+    if (v == "(augment)") return(if (method == "gibbs") "draw" else if (method %in% c("cavi", "cvb")) "variational" else "mean")
     if (v %in% names(g$added)) return("own step")
     if (method == "gibbs") return(if (closed[[v]]) "draw" else "metropolis")
-    if (v %in% latent && method != "em") return("sum out")
+    if (v %in% latent && method %in% c("ecm", "marginal", "cvb")) return("sum out")
+    if (method %in% c("cavi", "cvb")) return("cavi")
     if (method == "marginal") "draw" else "mode"
   }, "")
   r <- structure(list(graph = g, method = method, nodes = data.frame(node = nodes, messages = "", act = unname(act)), changed = character()),
@@ -1760,7 +1776,13 @@ rules_messages <- function(r) {
   drawing <- act %in% c("draw", "metropolis") & r$nodes$node != "(augment)"
   r$nodes$act[drawing] <- ifelse(closed[drawing] & length(summed) == 0, "draw", "metropolis")
   act <- r$nodes$act
-  r$nodes$messages <- if (length(summed) > 0) {
+  r$nodes$messages <- if (any(act == "cavi")) {
+    if (length(summed) > 0) {
+      ifelse(r$nodes$node %in% c(summed, "(augment)"), "expected over q at every grid point", "expected over q and averaged over the grid")
+    } else {
+      "expected over q of the other nodes"
+    }
+  } else if (length(summed) > 0) {
     ifelse(r$nodes$node %in% c(summed, "(augment)"), "at every grid point", ifelse(drawing, "summed over the grid", "averaged over the grid"))
   } else if (any(act %in% c("draw", "metropolis"))) {
     "at the current draws"
@@ -1813,7 +1835,7 @@ set_rule <- function(r, node, act) {
   if (is.na(i)) stop(sprintf("jaba: there is no node `%s`", node), call. = FALSE)
   if (r$nodes$act[i] == "own step") stop(sprintf("jaba: `%s` runs your own step (add_node()); it has no rule to change", node), call. = FALSE)
   latent <- r$graph$cm$latent$quadrature
-  ok <- if (node == "(augment)") c("draw", "mean") else c("draw", "mode", if (node %in% latent) "sum out")
+  ok <- if (node == "(augment)") c("draw", "mean", "variational") else c("draw", "mode", "cavi", if (node %in% latent) "sum out")
   if (!act %in% ok) {
     if (act == "sum out") stop(sprintf("jaba: `%s` cannot be summed out: declare it with quadrature() in the model", node), call. = FALSE)
     stop(sprintf("jaba: the rule of `%s` is one of: %s", node, paste(ok, collapse = ", ")), call. = FALSE)
@@ -1839,10 +1861,11 @@ set_order <- function(r, order) {
   rules_messages(r)
 }
 
-# 規則是哪一種程式："sampler"（有節點在抽樣）、"em"（都取眾數）、"ecm"（有節點被加總掉）
+# 規則是哪一種程式："sampler"（有節點在抽樣）、"cavi"/"cvb"（變分座標上升）、"em"（都取眾數）、"ecm"（有節點被加總掉）
 rules_kind <- function(r) {
   act <- r$nodes$act
   if (any(act %in% c("draw", "metropolis"))) return("sampler")
+  if (any(act == "cavi")) return(if (any(act == "sum out")) "cvb" else "cavi")
   if (any(act == "sum out")) "ecm" else "em"
 }
 
@@ -1865,7 +1888,9 @@ print.jaba_cond_rules <- function(x, ...) {
     switch(kind, sampler = if (summed) "One pass is one sweep of a sampler of the marginal posterior (the summed-out node integrated out).\n" else
       "One pass top to bottom is one sweep of a sampler of the posterior.\n",
       em = "One pass top to bottom is one EM iteration for the joint posterior mode of all nodes.\n",
-      ecm = "One pass is one ECM iteration for the posterior mode with the summed-out node integrated out.\n")
+      ecm = "One pass is one ECM iteration for the posterior mode with the summed-out node integrated out.\n",
+      cavi = "One pass top to bottom is one CAVI sweep updating every node's variational distribution q.\n",
+      cvb = "One pass is one Collapsed Variational Bayes (CVB) sweep with the summed-out node integrated out.\n")
   })
   invisible(x)
 }

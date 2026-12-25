@@ -6,7 +6,7 @@
 \alias{set_order}
 \title{The rules of an algorithm on the graph}
 \usage{
-cond_rules(g, method = c("gibbs", "em", "ecm", "marginal"))
+cond_rules(g, method = c("gibbs", "em", "ecm", "marginal", "cavi", "cvb"))
 
 set_rule(r, node, act)
 
@@ -21,8 +21,8 @@ set_order(r, order)
 
 \item{node}{A node, or \code{"(augment)"}.}
 
-\item{act}{\code{"draw"}, \code{"mode"} or, for a \code{quadrature()} variable,
-\code{"sum out"}; for \code{"(augment)"}, \code{"draw"} or \code{"mean"}.}
+\item{act}{\code{"draw"}, \code{"mode"}, \code{"cavi"} or, for a \code{quadrature()} variable,
+\code{"sum out"}; for \code{"(augment)"}, \code{"draw"}, \code{"mean"} or \code{"variational"}.}
 
 \item{order}{The nodes in the order of one pass (all of them, or the ones
 to move to the front).}
@@ -44,7 +44,7 @@ other nodes then receive their messages averaged over the grid.
 The node \code{(augment)} stands for the augmentation variables (Pólya–Gamma,
 latent probit response): \code{draw} them, or replace them by their \code{mean}.
 
-Four sets of rules are built in:
+Six sets of rules are built in:
 \itemize{
 \item \code{"gibbs"}: every node draws. The Gibbs sampler.
 \item \code{"em"}: augmentation at its mean, every node takes the mode. EM for the
@@ -58,6 +58,10 @@ form, so every element moves by random-walk Metropolis on the marginal
 posterior; one move costs one pass over the grid. \code{\link[=cond_gibbs]{cond_gibbs()}} with
 \code{collapse = TRUE} samples the same distribution faster, with a joint
 proposal.
+\item \code{"cavi"}: every node updates its variational distribution \code{q} by coordinate
+ascent (mean-field CAVI), with \code{(augment)} set to \code{"variational"}.
+\item \code{"cvb"}: the \code{quadrature()} node is summed out on its grid and every other
+node updates its variational distribution \code{q} (Collapsed Variational Bayes).
 }
 
 \code{set_rule()} changes the rule of one node, for example a sampler in which
