@@ -6,7 +6,7 @@
 \usage{
 cond_code(
   cm,
-  method = c("gibbs", "ecm"),
+  method = c("gibbs", "ecm", "cavi", "cvb"),
   plan = NULL,
   file = NULL,
   name = NULL,
@@ -19,13 +19,17 @@ cond_code(
 
 \item{method}{\code{"gibbs"} for the sampler, \code{"ecm"} for the ECM algorithm
 that finds the posterior mode with the \code{quadrature()} variable summed
-out on a grid. The ECM function takes \code{data}, \code{max_iter}, \code{tol} and
-\code{init} and returns \code{values}, \code{objective} (one value per iteration),
-\code{weights} (persons by nodes) and \code{eap}. It is the plain algorithm: the
-same iterations as \code{cond_ecm(cm, accelerate = FALSE, newton = FALSE, collapse = FALSE)}, without the jump that \code{\link[=cond_ecm]{cond_ecm()}} tries every 25
-iterations, so it reaches the same mode in more iterations. So far for
-one \code{quadrature()} variable with a fixed normal prior. The sizes of the
-data are written into the code: it runs on data of the same shape.}
+out on a grid, \code{"cavi"} for full-Bayes coordinate ascent variational
+inference, or \code{"cvb"} for Collapsed Variational Bayes with the
+\code{quadrature()} variable integrated out on a grid. The ECM function takes
+\code{data}, \code{max_iter}, \code{tol} and \code{init} and returns \code{values}, \code{objective}
+(one value per iteration), \code{weights} (persons by nodes) and \code{eap}. It is
+the plain algorithm: the same iterations as \code{cond_ecm(cm, accelerate = FALSE, newton = FALSE, collapse = FALSE)}, without the jump that \code{\link[=cond_ecm]{cond_ecm()}} tries
+every 25 iterations, so it reaches the same mode in more iterations. The
+\code{"cavi"} / \code{"cvb"} functions return \code{means}, \code{sds}, \code{values}, \code{iterations},
+and \code{converged} (plus \code{weights} and \code{eap} for \code{"cvb"}). So far for one
+\code{quadrature()} variable with a fixed normal prior. The sizes of the data
+are written into the code: it runs on data of the same shape.}
 
 \item{plan}{A plan from \code{\link[=cond_plan]{cond_plan()}}.}
 

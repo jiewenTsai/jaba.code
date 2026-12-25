@@ -22,7 +22,7 @@ messages_graph_data <- function(g, r = NULL) {
       return(node_row(v, sprintf("%s [%d]\n%s", v, as.integer(b$n_elem), what), what, "ellipse", kind))
     }
     a <- act[[v]]
-    kind <- if (own) "own" else switch(a, `sum out` = "summed", metropolis = "open", "closed")
+    kind <- if (own) "own" else switch(a, `sum out` = "summed", metropolis = "open", cavi = "closed", "closed")
     node_row(v, sprintf("%d. %s [%d]\n%s", place[[v]], v, as.integer(b$n_elem), a), a, "ellipse", kind)
   })
   added_rows <- lapply(g$added, \(a) {
